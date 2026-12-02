@@ -6,8 +6,29 @@
     <title>GLH | Producer Access</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="stylesheet" href="style1.css?v=glh-final-ui-20261121" />
+    <link rel="stylesheet" href="editorial.css?v=glh-editorial-20261202" />
+    <script>
+    (() => {
+      try {
+        const key = "glh_editorial_transition";
+        const raw = sessionStorage.getItem(key);
+        sessionStorage.removeItem(key);
+        const pending = raw && JSON.parse(raw);
+        const age = pending ? Date.now() - pending.at : -1;
+        if (pending && pending.path === location.pathname && age >= 0 && age < 15000 &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.documentElement.classList.add("glh-arriving");
+        }
+      } catch {}
+    })();
+    </script>
+    <script src="editorial.js?v=glh-editorial-20261202" defer></script>
   </head>
   <body>
+    <div class="glh-page-transition" aria-hidden="true" hidden>
+      <span class="glh-transition-mark">G L H // CO-OP</span>
+      <span class="glh-transition-label">Producer Access</span>
+    </div>
     <input type="checkbox" id="menu-toggle" class="menu-checkbox" />
     <nav class="global-nav">
       <div class="nav-left"><label for="menu-toggle" class="nav-icon" aria-label="Menu">
@@ -46,6 +67,6 @@
       <div class="footer-content"><h2>TRACEABLE.<br />LOCAL.<br />VERIFIED.</h2></div>
       <p class="site-copyright">© 2026 THATOTHERCOMPANY. ALL RIGHTS RESERVED.</p>
     </footer>
-    <script src="app.js?v=glh-final-ui-20261121"></script>
+    <script src="app.js?v=glh-final-ui-20261121-editorial1"></script>
   </body>
 </html>
