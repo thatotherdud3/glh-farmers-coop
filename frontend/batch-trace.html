@@ -7,23 +7,31 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="stylesheet" href="style1.css?v=glh-final-ui-20261121" />
     <link rel="stylesheet" href="batch-trace.css" />
-    <link rel="stylesheet" href="editorial.css?v=glh-editorial-20261202" />
+    <link rel="stylesheet" href="editorial.css?v=glh-editorial-motion-20261202-v2" />
     <script>
     (() => {
+      const root = document.documentElement;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const path = location.pathname;
+      const name = path.split("/").pop() || "index.html";
+      const key = "glh_editorial_transition";
+      let pending = null;
       try {
-        const key = "glh_editorial_transition";
         const raw = sessionStorage.getItem(key);
         sessionStorage.removeItem(key);
-        const pending = raw && JSON.parse(raw);
-        const age = pending ? Date.now() - pending.at : -1;
-        if (pending && pending.path === location.pathname && age >= 0 && age < 15000 &&
-            !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          document.documentElement.classList.add("glh-arriving");
-        }
+        pending = raw && JSON.parse(raw);
       } catch {}
+      const age = pending ? Date.now() - pending.at : -1;
+      const matches = pending && pending.path === path &&
+        pending.search === location.search && age >= 0 && age < 20000;
+      const back = performance.getEntriesByType?.("navigation")[0]?.type === "back_forward";
+      if (matches && !back) root.classList.add("glh-arriving");
+      else if (!back && name === "index.html") root.classList.add("glh-intro");
+      // Independent safety release; the CSS animation also hides the veil.
+      setTimeout(() => root.classList.remove("glh-arriving","glh-intro"), 4200);
     })();
     </script>
-    <script src="editorial.js?v=glh-editorial-20261202" defer></script>
+    <script src="editorial.js?v=glh-editorial-motion-20261202-v2" defer></script>
   </head>
   <body>
     <div class="glh-page-transition" aria-hidden="true" hidden>
@@ -122,7 +130,7 @@
       </div>
       <p class="site-copyright">© 2026 THATOTHERCOMPANY. ALL RIGHTS RESERVED.</p>
     </footer>
-    <script src="app.js?v=glh-final-ui-20261121-editorial1"></script>
+    <script src="app.js?v=glh-final-ui-20261121-editorial2"></script>
     <script src="batch-trace.js"></script>
   </body>
 </html>
