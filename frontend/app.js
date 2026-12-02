@@ -243,7 +243,7 @@ function populateShop(inventory, container) {
   container.innerHTML = "";
 
   // shop search and sorting provide the display order.
-  inventory.forEach((item) => {
+  inventory.forEach((item, productIndex) => {
     const card = document.createElement("div");
     card.className = "product-card";
 
@@ -372,6 +372,16 @@ function populateShop(inventory, container) {
       }
     });
     updateQuantityControls();
+    card.addEventListener("glh-quick-view-cart-change", updateQuantityControls);
+    if (typeof HTMLDialogElement !== "undefined" && HTMLDialogElement.prototype.showModal) {
+      const trigger = document.createElement("button");
+      trigger.className = "glh-qv-trigger";
+      trigger.type = "button";
+      trigger.textContent = "QUICK VIEW +";
+      trigger.setAttribute("aria-label", "Quick view: " + item.product_name);
+      trigger.addEventListener("click", () => openProduceQuickView(inventory, productIndex, trigger));
+      card.querySelector(".product-image-slot").append(trigger);
+    }
     const productImage = card.querySelector(".product-image");
     if (productImage) {
       productImage.addEventListener("error", function () {
@@ -385,6 +395,134 @@ function populateShop(inventory, container) {
 
     container.appendChild(card);
   });
+}
+
+/* Produce quick view uses the existing cart and stock validation, not a parallel cart. */
+function remainingProduceStock(item, basket = cart) {
+  const stock = Math.max(0, Math.floor(Number(item.stock_level) || 0));
+  const existing = basket.find(entry => Number(entry.product_id) === Number(item.product_id));
+  return Math.max(0, stock - (Number(existing?.quantity) || 0));
+}
+function wrapProduceIndex(index, delta, count) {
+  return count > 0 ? ((index + delta) % count + count) % count : 0;
+}
+let produceQuickView;
+function openProduceQuickView(inventory, initialIndex, trigger) {
+  if (!inventory.length || !HTMLDialogElement.prototype.showModal) return;
+  if (!produceQuickView) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "glh-qv";
+    dialog.setAttribute("aria-labelledby","glh-qv-title");
+    dialog.innerHTML = `<div class="glh-qv-layout">
+      <div class="glh-qv-media"><img alt=""></div>
+      <div class="glh-qv-info">
+        <button type="button" class="glh-qv-close" aria-label="Close quick view">&times;</button>
+        <div class="glh-qv-kicker">LOCAL PRODUCE / <span class="glh-qv-number"></span></div>
+        <h2 class="glh-qv-title" id="glh-qv-title"></h2>
+        <p class="glh-qv-price"></p>
+        <p class="glh-qv-producer"></p><p class="glh-qv-batch"></p>
+        <p class="glh-qv-description"></p><p class="glh-qv-allergens"></p>
+        <p class="glh-qv-stock" aria-live="polite"></p>
+        <div class="glh-qv-quantity" role="group" aria-label="Quantity to add">
+          <button type="button" class="glh-qv-minus" aria-label="Decrease quantity">−</button>
+          <input type="number" aria-label="Quantity" min="1" step="1" inputmode="numeric" value="1">
+          <button type="button" class="glh-qv-plus" aria-label="Increase quantity">+</button>
+        </div>
+        <button class="glh-qv-add" type="button">ADD TO CART</button>
+        <p class="glh-qv-feedback" role="status" aria-live="polite"></p>
+        <div class="glh-qv-nav" role="group" aria-label="Browse produce">
+          <button type="button" class="glh-qv-prev" aria-label="Previous product">← PREVIOUS</button>
+          <span class="glh-qv-counter" role="status" aria-live="polite"></span>
+          <button type="button" class="glh-qv-next" aria-label="Next product">NEXT →</button>
+        </div>
+      </div></div>`;
+    document.body.append(dialog);
+    produceQuickView = dialog;
+  }
+  const dialog = produceQuickView;
+  if (dialog.open) return;
+  const get = selector => dialog.querySelector(selector);
+  const img = get("img"), input = get("input"), minus = get(".glh-qv-minus"), plus = get(".glh-qv-plus");
+  const add = get(".glh-qv-add"), feedback = get(".glh-qv-feedback");
+  let index = initialIndex, item = inventory[index];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let imageMotion;
+  const sync = () => {
+    const remaining = remainingProduceStock(item);
+    const requested = Number(input.value);
+    const quantity = Number.isInteger(requested) ? Math.max(1, Math.min(requested, Math.max(1, remaining))) : 1;
+    input.value = String(quantity);
+    input.max = String(Math.max(1,remaining));
+    input.disabled = remaining === 0;
+    minus.disabled = remaining === 0 || quantity <= 1;
+    plus.disabled = remaining === 0 || quantity >= remaining;
+    add.disabled = remaining === 0;
+    add.textContent = remaining ? "ADD TO CART" : Number(item.stock_level) > 0 ? "MAX IN CART" : "OUT OF STOCK";
+    get(".glh-qv-stock").textContent = remaining + " AVAILABLE TO ADD";
+  };
+  const show = (direction = 0) => {
+    item = inventory[index];
+    imageMotion?.cancel();
+    img.src = resolveProductImageUrl(item.product_image);
+    img.alt = item.product_name || "Produce";
+    get(".glh-qv-title").textContent = item.product_name || "Produce";
+    get(".glh-qv-price").textContent = formatCartCurrency(item.price);
+    get(".glh-qv-producer").textContent = "PRODUCER: " + (item.producer_name || "Not recorded");
+    get(".glh-qv-batch").textContent = "BATCH: " + (item.batch_number || "Not recorded");
+    get(".glh-qv-description").textContent = item.product_description || "";
+    get(".glh-qv-allergens").textContent = "ALLERGEN DECLARATION: " + (item.allergen_info || "NOT RECORDED");
+    const number = String(index+1).padStart(2,"0");
+    get(".glh-qv-number").textContent = number;
+    get(".glh-qv-counter").textContent = number + " / " + String(inventory.length).padStart(2,"0");
+    get(".glh-qv-prev").disabled = get(".glh-qv-next").disabled = inventory.length < 2;
+    feedback.textContent = "";
+    input.value = "1";
+    sync();
+    if (direction && !reduce && img.animate) imageMotion = img.animate(
+      [{opacity:.45,transform:"translateX("+(direction*9)+"px)"},{opacity:1,transform:"none"}],
+      {duration:420,easing:"cubic-bezier(.22,.75,.22,1)"});
+  };
+  const browse = delta => { if (inventory.length > 1) { index = wrapProduceIndex(index,delta,inventory.length); show(delta); } };
+  img.onerror = () => { if (!img.src.endsWith("/assets/placeholder.png")) img.src = "assets/placeholder.png"; };
+  minus.onclick = () => { input.value = String(Number(input.value)-1); sync(); };
+  plus.onclick = () => { input.value = String(Number(input.value)+1); sync(); };
+  input.onchange = sync;
+  get(".glh-qv-prev").onclick = () => browse(-1);
+  get(".glh-qv-next").onclick = () => browse(1);
+  get(".glh-qv-close").onclick = () => dialog.close();
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+  };
+  dialog.onkeydown = event => {
+    if (event.target === input || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    browse(event.key === "ArrowLeft" ? -1 : 1);
+  };
+  dialog.onclose = () => {
+    imageMotion?.cancel();
+    (trigger.isConnected ? trigger : document.getElementById("shop-search"))?.focus({preventScroll:true});
+  };
+  add.onclick = () => {
+    const requested = Number(input.value);
+    if (!Number.isInteger(requested) || requested < 1 || requested > remainingProduceStock(item)) {
+      feedback.textContent = "Choose a quantity within available stock.";
+      sync(); return;
+    }
+    if (addToCart(item.product_id,item.product_name,Number(item.price),item.stock_level,requested,item)) {
+      const entry = cart.find(entry => Number(entry.product_id) === Number(item.product_id));
+      feedback.textContent = entry.quantity + " UNIT" + (entry.quantity === 1 ? "" : "S") + " NOW IN CART";
+      input.value = "1";
+      document.querySelectorAll("#shop-inventory-grid .product-card").forEach(card =>
+        card.dispatchEvent(new Event("glh-quick-view-cart-change")));
+    } else feedback.textContent = "This quantity is no longer available.";
+    sync();
+  };
+  show();
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  get(".glh-qv-close").focus({preventScroll:true});
 }
 
 /* producer ledger node */
