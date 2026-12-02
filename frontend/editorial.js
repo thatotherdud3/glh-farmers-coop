@@ -44,7 +44,9 @@
     clearTimeout(navigationTimer);
     clearTimeout(recoveryTimer);
   });
-  motion.addEventListener?.("change", event => { if (event.matches) reset(); });
+  motion.addEventListener?.("change", event => {
+    if(event.matches && !busy) reset();
+  });
   const prefetch = (url,name) => {
     if (!publicPages.has(name) || url.search || navigator.connection?.saveData ||
         /^(slow-2g|2g)$/.test(navigator.connection?.effectiveType || "")) return;
@@ -85,17 +87,32 @@
       try {
         sessionStorage.setItem(key,JSON.stringify({path:url.pathname,search:url.search,at:Date.now()}));
         location.assign(url.href);
-      } catch { reset(); location.assign(url.href); }
+      } catch {
+        reset();
+        try { location.assign(url.href); } catch {}
+      }
     },1450);
     recoveryTimer = setTimeout(reset,6000);
   });
   if (motion.matches) return;
 
   // Staggered type varies by page and retains the original heading text/line breaks.
-  const headingModes = {"index.html":"rise","products.html":"slide","farmers.html":"spread",
-    "kitchen-hub.html":"soft","plant-knowledge.html":"rise","drop-nodes.html":"slide"};
-  const entryDelay = intro ? 1120 : arriving ? 420 : 0;
-  const afterEntry = fn => entryDelay ? setTimeout(fn,entryDelay) : requestAnimationFrame(fn);
+  const headingModes = {"index.html":"rise","products.html":"split","farmers.html":"spread",
+    "kitchen-hub.html":"soft","plant-knowledge.html":"rise","drop-nodes.html":"drop"};
+  // Start content motion during the latter part of the veil fade.
+  const afterEntry = fn => {
+    if (!intro && !arriving) return requestAnimationFrame(fn);
+    let fired=false, timer;
+    const release=()=>{
+      if(fired) return;
+      fired=true;clearTimeout(timer);
+      veil?.removeEventListener("animationend",ended);
+      if(!busy) requestAnimationFrame(fn);
+    };
+    const ended=event=>{if(event.target===veil && ["glhArrival","glhIntro"].includes(event.animationName)) release();};
+    veil?.addEventListener("animationend",ended);
+    timer=setTimeout(release,intro?1900:950);
+  };
   const prepareHeading = (heading,mode) => {
     if ([...heading.children].some(el=>el.tagName!=="BR")) return;
     let order = 0;
@@ -134,22 +151,22 @@
   };
   document.querySelectorAll("h1:not([id]), .footer-content h2").forEach(heading=>{
     const footer=Boolean(heading.closest("footer"));
-    prepareHeading(heading,footer?"rise":headingModes[page]||"soft");
-    if (footer) onceInView([heading],el=>el.classList.add("glh-type-in"));
+    prepareHeading(heading,footer?"footer":headingModes[page]||"soft");
+    if (footer) afterEntry(()=>onceInView([heading],el=>el.classList.add("glh-type-in")));
     else afterEntry(()=>{if(!motion.matches) heading.classList.add("glh-type-in");});
   });
 
   // Editorial sections use a modest one-shot entrance. No persistent hidden state.
-  const sections=[...document.querySelectorAll(".intro-section, .portal-grid .grid-box, .farmer-info, .recipe-info, .plant-copy, .drop-node-card")];
-  onceInView(sections,el=>{
+  const sections=[...document.querySelectorAll(".intro-section, .portal-grid .grid-box, .farmer-info, .plant-copy, .drop-node-card")];
+  afterEntry(()=>onceInView(sections,el=>{
     const index=sections.indexOf(el);
     el.style.setProperty("--glh-scroll-delay",(index%3)*85+"ms");
     el.classList.add("glh-scroll-in");
-  });
+  }));
 
   // Load-aware photography: animate only successful images already in view.
   // The final/default state is always visible; loading errors never conceal content.
-  const imageSelector=".hero-image-container, .farmer-photo, .recipe-photo, .plant-photo, .shop-produce-grid .product-image";
+  const imageSelector=".hero-image-container, .farmer-photo, .recipe-photo, .plant-photo";
   const tracked=new WeakSet(),played=new WeakSet();
   let ready=false, photoIndex=0;
   const playPhoto = img => {
@@ -163,6 +180,9 @@
       img.matches(".plant-photo") ? (photoIndex++%2?"up":"left") : "up";
     img.dataset.glhPhoto=kind;
     img.classList.add("glh-photo-in");
+    const clear=()=>img.classList.remove("glh-photo-in");
+    img.addEventListener("animationend",clear,{once:true});
+    setTimeout(clear,1800);
   };
   const imageObserver="IntersectionObserver" in window ? new IntersectionObserver(entries=>{
     entries.forEach(entry=>{if(entry.isIntersecting) playPhoto(entry.target);});
@@ -176,23 +196,6 @@
     playPhoto(img);
   };
   document.querySelectorAll(imageSelector).forEach(trackImage);
-  const grid=document.getElementById("shop-inventory-grid");
-  if(grid && "MutationObserver" in window){
-    new MutationObserver(records=>{
-      for(const record of records){
-        for(const node of record.removedNodes){
-          if(node.nodeType!==1) continue;
-          if(node.matches(imageSelector)) imageObserver?.unobserve(node);
-          node.querySelectorAll(imageSelector).forEach(img=>imageObserver?.unobserve(img));
-        }
-        for(const node of record.addedNodes){
-          if(node.nodeType!==1) continue;
-          if(node.matches(imageSelector)) trackImage(node);
-          node.querySelectorAll(imageSelector).forEach(trackImage);
-        }
-      }
-    }).observe(grid,{childList:true,subtree:true});
-  }
   afterEntry(()=>{
     ready=true;
     document.querySelectorAll(imageSelector).forEach(trackImage);
@@ -227,6 +230,7 @@
     });
     ["pointerleave","pointercancel","blur","pointerdown"].forEach(name=>btn.addEventListener(name,resetButton));
     pointer.addEventListener?.("change",resetButton);
+    motion.addEventListener?.("change",resetButton);
   });
   // Adaptive sticky header: use directional hysteresis, always show on keyboard
   // focus, near the top, or while the existing menu is open.

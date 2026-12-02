@@ -13,7 +13,7 @@
 .cart-page .item-batch{font:700 11px/1.5 "Courier New",Courier,monospace;letter-spacing:1.4px;color:#a0aa96}
 .cart-page .item-allergen{margin-top:12px;margin-bottom:0;font:600 10px/1.5 "Courier New",Courier,monospace;color:#777;letter-spacing:.02em}
 .cart-page .item-allergen:empty{display:none}
-.cart-page .item-metrics{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:0;background:#fbfbf9;border-left:1px solid #111}
+.cart-page .item-metrics{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:0;background:#fbfbf9;border-left:1px solid #111;border-right:1px solid #111}
 .cart-page .metric-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:8px;font:700 13px Helvetica,Arial,sans-serif;background:#fbfbf9;border:0;border-bottom:1px solid #111}
 .cart-page .metric-cell:last-child{border-bottom:0}
 .cart-page .cart-metric-label{font:700 10px Helvetica,Arial,sans-serif;letter-spacing:1.2px;color:#999}
@@ -119,3 +119,6 @@
 .cart-page .cart-empty-action{display:inline-block;padding:18px 24px;background:#111;color:#fff;text-decoration:none;font:700 11px Helvetica,Arial,sans-serif;letter-spacing:.1em}
 .cart-page .cart-empty-action:hover,.cart-page .cart-empty-action:focus-visible{background:var(--glh-accent);color:#fff}
 @media(max-width:560px){.cart-page .cart-empty-state{padding:55px 24px}.cart-page .cart-qty-step{min-height:44px;min-width:44px}.cart-page .cart-qty-buttons{gap:0}}
+
+/* The desktop cart divider and control edge share one rule, not two. */
+@media(min-width:851px){.cart-page .cart-lines{border-right:0}.cart-page .order-summary{border-left:1px solid #111}.cart-page .cart-item{margin-right:-1px;position:relative;z-index:1}}

@@ -26,17 +26,23 @@ html.glh-intro .glh-transition-label{animation:glhMark .85s .18s ease both}
 .glh-type-in[data-glh-type="spread"] .glh-type-word{animation-name:glhTypeSpread}
 .glh-type-in[data-glh-type="soft"] .glh-type-word{animation-name:glhTypeSoft}
 @keyframes glhTypeRise{from{transform:translateY(.35em);opacity:0}to{transform:none;opacity:1}}
+.glh-type-in[data-glh-type="drop"] .glh-type-word,
+.glh-type-in[data-glh-type="split"] .glh-type-word:first-child{animation-name:glhTypeDrop}
+.glh-type-in[data-glh-type="split"] .glh-type-word:not(:first-child){animation-name:glhTypeRise}
+.glh-type-in[data-glh-type="footer"] .glh-type-word{animation-name:glhFooterFade;animation-duration:1.15s}
+@keyframes glhTypeDrop{from{transform:translateY(-.45em);opacity:0}to{transform:none;opacity:1}}
+@keyframes glhFooterFade{from{transform:translateY(.16em);opacity:0}to{transform:none;opacity:1}}
 @keyframes glhTypeSlide{from{transform:translateX(-.26em);opacity:.1}to{transform:none;opacity:1}}
 @keyframes glhTypeSpread{from{transform:translateY(.12em) scale(.97);opacity:.05}to{transform:none;opacity:1}}
 @keyframes glhTypeSoft{from{transform:translateY(.14em);opacity:.15}to{transform:none;opacity:1}}
 
 /* One-shot scroll entrances: even before the observer runs, content is visible. */
 .glh-scroll-in{animation:glhScrollRise .85s cubic-bezier(.22,.75,.22,1);animation-delay:var(--glh-scroll-delay,0ms)}
-@keyframes glhScrollRise{from{opacity:.65;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes glhScrollRise{from{opacity:.82;transform:translateY(9px)}to{opacity:1;transform:none}}
 
 /* Load-aware photo wipes with directional variation. Only clip during animation. */
 @supports (clip-path:inset(0 0 0 0)){
-  .glh-photo-in{animation:glhPhotoUp 1.3s cubic-bezier(.22,.75,.22,1)}
+  .glh-photo-in:not(.product-image){animation:glhPhotoUp 1.3s cubic-bezier(.22,.75,.22,1)}
   .glh-photo-in[data-glh-photo="hero"]{animation-name:glhPhotoHero;animation-duration:1.5s}
   .glh-photo-in[data-glh-photo="left"]{animation-name:glhPhotoLeft}
   .glh-photo-in[data-glh-photo="right"]{animation-name:glhPhotoRight}
@@ -52,9 +58,9 @@ html.glh-intro .glh-transition-label{animation:glhMark .85s .18s ease both}
   transition:transform .95s cubic-bezier(.33,1,.68,1),filter .7s ease;
 }
 @media(hover:hover) and (pointer:fine){
-  .farmer-media:hover .farmer-photo,.recipe-media:hover .recipe-photo,
-  .plant-media:hover .plant-photo,.shop-produce-grid .product-card:hover .product-image{transform:scale(1.045)}
-  .farmer-media:hover .farmer-photo,.plant-media:hover .plant-photo{filter:grayscale(0)}
+  .farmer-row .farmer-media:hover .farmer-photo{transform:scale(1.075);filter:grayscale(0)}
+  .recipe-media:hover .recipe-photo,.plant-media:hover .plant-photo,
+  .shop-produce-grid .product-card:hover .product-image{transform:scale(1.045)}
 }
 .shop-produce-grid .product-card:focus-within .product-image{filter:grayscale(0)}
 
