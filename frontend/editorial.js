@@ -115,16 +115,39 @@
   };
   const prepareHeading = (heading,mode) => {
     if ([...heading.children].some(el=>el.tagName!=="BR")) return;
+    if (mode==="footer") {
+      const lines=[];
+      let current="";
+      const flush=()=>{
+        const value=current.trim();
+        if(value){
+          const line=document.createElement("span");
+          line.className="glh-type-line";
+          line.style.setProperty("--glh-delay",lines.length*460+"ms");
+          line.textContent=value;
+          lines.push(line);
+        }
+        current="";
+      };
+      for(const node of [...heading.childNodes]){
+        if(node.nodeName==="BR") flush();
+        else current+=node.textContent||"";
+      }
+      flush();
+      heading.replaceChildren(...lines);
+      heading.dataset.glhType=mode;
+      return;
+    }
     let order = 0;
     for (const node of [...heading.childNodes]) {
       if (node.nodeType!==3) continue;
       const fragment = document.createDocumentFragment();
-      for (const part of node.textContent.split(/(\s+)/)) {
+      for (const part of node.textContent.split(/(\\s+)/)) {
         if (!part) continue;
-        if (/^\s+$/.test(part)) { fragment.append(document.createTextNode(part)); continue; }
+        if (/^\\s+$/.test(part)) { fragment.append(document.createTextNode(part)); continue; }
         const word = document.createElement("span");
         word.className="glh-type-word";
-        word.style.setProperty("--glh-delay",Math.min(order++,6)*125+"ms");
+        word.style.setProperty("--glh-delay",Math.min(order++,6)*165+"ms");
         word.textContent=part;
         fragment.append(word);
       }
@@ -166,7 +189,7 @@
 
   // Load-aware photography: animate only successful images already in view.
   // The final/default state is always visible; loading errors never conceal content.
-  const imageSelector=".hero-image-container, .farmer-photo, .recipe-photo, .plant-photo";
+  const imageSelector=page==="kitchen-hub.html" ? ".hero-image-container, .recipe-photo" : ".glh-image-transition-disabled";
   const tracked=new WeakSet(),played=new WeakSet();
   let ready=false, photoIndex=0;
   const playPhoto = img => {
