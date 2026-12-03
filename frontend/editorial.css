@@ -21,7 +21,7 @@ html.glh-intro .glh-transition-label{animation:glhMark .85s .18s ease both}
 
 /* Different typographic entrances, preserving the typeface and original line breaks. */
 .glh-type-word{display:inline-block;max-width:100%;overflow-wrap:anywhere}
-.glh-type-in .glh-type-word{animation:glhTypeRise .95s cubic-bezier(.22,.75,.22,1) both;animation-delay:var(--glh-delay,0ms)}
+.glh-type-in .glh-type-word{animation:glhTypeRise 1.35s cubic-bezier(.22,.75,.22,1) both;animation-delay:var(--glh-delay,0ms)}
 .glh-type-in[data-glh-type="slide"] .glh-type-word{animation-name:glhTypeSlide}
 .glh-type-in[data-glh-type="spread"] .glh-type-word{animation-name:glhTypeSpread}
 .glh-type-in[data-glh-type="soft"] .glh-type-word{animation-name:glhTypeSoft}
@@ -29,7 +29,7 @@ html.glh-intro .glh-transition-label{animation:glhMark .85s .18s ease both}
 .glh-type-in[data-glh-type="drop"] .glh-type-word,
 .glh-type-in[data-glh-type="split"] .glh-type-word:first-child{animation-name:glhTypeDrop}
 .glh-type-in[data-glh-type="split"] .glh-type-word:not(:first-child){animation-name:glhTypeRise}
-.glh-type-in[data-glh-type="footer"] .glh-type-word{animation-name:glhFooterFade;animation-duration:1.15s}
+.glh-type-in[data-glh-type="footer"] .glh-type-line{display:block;animation:glhFooterFade 1.65s cubic-bezier(.22,.75,.22,1) both;animation-delay:var(--glh-delay,0ms)}
 @keyframes glhTypeDrop{from{transform:translateY(-.45em);opacity:0}to{transform:none;opacity:1}}
 @keyframes glhFooterFade{from{transform:translateY(.16em);opacity:0}to{transform:none;opacity:1}}
 @keyframes glhTypeSlide{from{transform:translateX(-.26em);opacity:.1}to{transform:none;opacity:1}}
