@@ -1,0 +1,3 @@
+[build]
+  # The static site lives in frontend/ (index.html, pages, assets, scripts)
+  publish = "frontend"
